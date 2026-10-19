@@ -1,7 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Otlob.API.Helpers;
-
-namespace Otlob.API.Controllers
+﻿namespace Otlob.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]

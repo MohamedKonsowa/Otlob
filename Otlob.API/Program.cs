@@ -16,6 +16,7 @@ namespace Otlob.API
             builder.Services.AddServices();
             builder.Services.AddDbContexts(builder);
 
+
             //Options Pattern
             JwtOptions? jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new();
             builder.Services.AddSingleton(jwtOptions);

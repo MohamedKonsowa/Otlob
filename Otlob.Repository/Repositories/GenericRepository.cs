@@ -1,9 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata;
-using Otlob.Core;
-using Otlob.Repository.Context;
-using System.Linq.Expressions;
-
-namespace Otlob.Repository.Repositories
+﻿namespace Otlob.Repository.Repositories
 {
     public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
     {
@@ -17,7 +12,7 @@ namespace Otlob.Repository.Repositories
         public async Task Add(T entity)
             => await _appDbContext.AddAsync(entity);
 
-        public async Task<T?> GetById(int id) 
+        public async Task<T?> GetById(int id)
             => await _appDbContext.FindAsync<T>(id);
 
         public Task<IReadOnlyList<T>?> GetAll()
@@ -25,7 +20,7 @@ namespace Otlob.Repository.Repositories
             throw new NotImplementedException();
         }
 
-        public void Update(T entity) 
+        public void Update(T entity)
             => _appDbContext.Update(entity);
 
         public void Delete(T entity)
@@ -34,7 +29,7 @@ namespace Otlob.Repository.Repositories
         }
         public async Task<T?> GetAnyByPredicate(Expression<Func<T, bool>> predicate)
         {
-           return await _appDbContext.Set<T>().FirstOrDefaultAsync(predicate);
+            return await _appDbContext.Set<T>().FirstOrDefaultAsync(predicate);
         }
 
         public async Task<T?> GetAnyByPredicateWithCustomIncludes(Expression<Func<T, bool>> predicate, string customIncludes)

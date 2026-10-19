@@ -1,14 +1,4 @@
-﻿using Otlob.Core;
-using Otlob.Core.IRepositories;
-using Otlob.Repository.Context;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Otlob.Repository.Repositories
+﻿namespace Otlob.Repository.Repositories
 {
     public class UnitOfWork : IUnitOfWork
     {
