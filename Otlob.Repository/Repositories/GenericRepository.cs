@@ -15,10 +15,8 @@
         public async Task<T?> GetById(int id)
             => await _appDbContext.FindAsync<T>(id);
 
-        public Task<IReadOnlyList<T>?> GetAll()
-        {
-            throw new NotImplementedException();
-        }
+        public async Task<IReadOnlyList<T>> GetAll()
+            => await _appDbContext.Set<T>().AsNoTracking().ToListAsync();
 
         public void Update(T entity)
             => _appDbContext.Update(entity);
@@ -27,6 +25,19 @@
         {
             _appDbContext.Remove(entity);
         }
+
+        public async Task<IReadOnlyList<T>> GetAllWithSpecAsync(ISpecification<T> spec)
+            => await ApplySpecification(spec).AsNoTracking().ToListAsync();
+
+        public async Task<T?> GetEntityWithSpecAsync(ISpecification<T> spec)
+            => await ApplySpecification(spec).FirstOrDefaultAsync();
+
+        public async Task<int> CountAsync(ISpecification<T> spec)
+            => await ApplySpecification(spec).CountAsync();
+
+        private IQueryable<T> ApplySpecification(ISpecification<T> spec)
+            => SpecificationEvaluator<T>.GetQuery(_appDbContext.Set<T>(), spec);
+
         public async Task<T?> GetAnyByPredicate(Expression<Func<T, bool>> predicate)
         {
             return await _appDbContext.Set<T>().FirstOrDefaultAsync(predicate);
@@ -71,7 +82,7 @@
             if (currentLevel >= maxLevel)
                 return query;
 
-            var included = query.Include(navigation.Name);
+            query = query.Include(navigation.Name);
 
             var targetType = navigation.TargetEntityType;
             if (targetType != null && currentLevel < maxLevel - 1)
@@ -84,7 +95,7 @@
                 }
             }
 
-            return included;
+            return query;
         }
     }
 }

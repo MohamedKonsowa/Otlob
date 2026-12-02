@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/App_Data/
+**/logs/
+**/.angular/
+**/dist/
+.git/
+.github/
+.vs/
+.vscode/
+.env
+Otlob.Tests/

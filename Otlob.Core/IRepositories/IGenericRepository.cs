@@ -7,8 +7,13 @@
         Task Add(T entity);
         void Update(T entity);
         void Delete(T entity);
-        Task<T?> GetAnyByPredicate(System.Linq.Expressions.Expression<Func<T, bool>> predicate);
-        Task<T?> GetAnyByPredicateWithCustomIncludes(System.Linq.Expressions.Expression<Func<T, bool>> predicate, string customIncludes);
-        Task<T?> GetAnyByPredicateWithAllIncludes(System.Linq.Expressions.Expression<Func<T, bool>> predicate, int maxLevel);
+        Task<T?> GetAnyByPredicate(Expression<Func<T, bool>> predicate);
+        Task<T?> GetAnyByPredicateWithCustomIncludes(Expression<Func<T, bool>> predicate, string customIncludes);
+        Task<T?> GetAnyByPredicateWithAllIncludes(Expression<Func<T, bool>> predicate, int maxLevel);
+
+        // Specification-based queries
+        Task<IReadOnlyList<T>> GetAllWithSpecAsync(ISpecification<T> spec);
+        Task<T?> GetEntityWithSpecAsync(ISpecification<T> spec);
+        Task<int> CountAsync(ISpecification<T> spec);
     }
 }

@@ -1,0 +1,90 @@
+<div class="shop-layout">
+  <aside class="card filters" aria-label="Filters">
+    <div class="filters-head">
+      <h2>Filters</h2>
+      @if (hasFilters()) {
+        <button type="button" class="link-button" (click)="clearFilters()">Clear all</button>
+      }
+    </div>
+
+    <fieldset>
+      <legend>Category</legend>
+      <label class="radio">
+        <input type="radio" name="category" [checked]="!query().categoryId" (change)="update({ categoryId: null })" /> All
+      </label>
+      @for (category of categories(); track category.id) {
+        <label class="radio">
+          <input type="radio" name="category" [checked]="query().categoryId === category.id" (change)="update({ categoryId: category.id })" />
+          {{ category.name }}
+        </label>
+      }
+    </fieldset>
+
+    <fieldset>
+      <legend>Brand</legend>
+      <label class="radio">
+        <input type="radio" name="brand" [checked]="!query().brandId" (change)="update({ brandId: null })" /> All
+      </label>
+      @for (brand of brands(); track brand.id) {
+        <label class="radio">
+          <input type="radio" name="brand" [checked]="query().brandId === brand.id" (change)="update({ brandId: brand.id })" />
+          {{ brand.name }}
+        </label>
+      }
+    </fieldset>
+
+    <fieldset>
+      <legend>Price</legend>
+      <form class="price-range" (ngSubmit)="applyPrice()">
+        <input type="number" name="minPrice" min="0" placeholder="Min" aria-label="Minimum price" [(ngModel)]="minPrice" />
+        <span aria-hidden="true">–</span>
+        <input type="number" name="maxPrice" min="0" placeholder="Max" aria-label="Maximum price" [(ngModel)]="maxPrice" />
+        <button type="submit" class="btn btn-ghost btn-sm">Apply</button>
+      </form>
+    </fieldset>
+
+    <label class="checkbox">
+      <input type="checkbox" [checked]="query().inStock" (change)="update({ inStock: $any($event.target).checked ? true : null })" />
+      In stock only
+    </label>
+  </aside>
+
+  <section>
+    <div class="shop-toolbar">
+      <div>
+        <h1>{{ query().search ? 'Results for “' + query().search + '”' : (activeCategory() ?? 'All products') }}</h1>
+        @if (result(); as r) {
+          <p class="muted">{{ r.count }} {{ r.count === 1 ? 'product' : 'products' }}</p>
+        }
+      </div>
+      <label class="inline-field">
+        Sort by
+        <select (change)="update({ sort: $any($event.target).value })">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value" [selected]="option.value === query().sort">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (error()) {
+      <p class="alert alert-error">{{ error() }}</p>
+    } @else if (loading() && !result()) {
+      <p class="muted">Loading products…</p>
+    } @else if (result(); as r) {
+      @if (r.data.length) {
+        <div class="product-grid" [class.dimmed]="loading()">
+          @for (product of r.data; track product.id) {
+            <app-product-card [product]="product" />
+          }
+        </div>
+        <app-pager [pageIndex]="r.pageIndex" [pageSize]="r.pageSize" [count]="r.count" (pageChange)="update({ pageIndex: $event }, false)" />
+      } @else {
+        <div class="empty">
+          <p>No products match these filters.</p>
+          <button type="button" class="btn btn-ghost" (click)="clearFilters()">Clear filters</button>
+        </div>
+      }
+    }
+  </section>
+</div>

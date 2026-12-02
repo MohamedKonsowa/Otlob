@@ -10,4 +10,9 @@
     <ProjectReference Include="..\Otlob.Repository\Otlob.Repository.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="MailKit" Version="5.0.0" />
+    <PackageReference Include="Stripe.net" Version="53.2.0" />
+  </ItemGroup>
+
 </Project>

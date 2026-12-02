@@ -1,3 +1,6 @@
+using Microsoft.Extensions.FileProviders;
+using Serilog;
+
 namespace Otlob.API
 {
     public class Program
@@ -6,64 +9,37 @@ namespace Otlob.API
         {
             var builder = WebApplication.CreateBuilder(args);
 
+            // Logging: console + rolling files, configured in the "Serilog" section.
+            builder.Host.UseSerilog((context, services, logger) => logger
+                .ReadFrom.Configuration(context.Configuration)
+                .ReadFrom.Services(services)
+                .Enrich.FromLogContext());
+
             // Add services to the container.
 
-            builder.Services.AddControllers();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-            builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
+            builder.Services.AddControllers()
+                            .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-            builder.Services.AddServices();
-            builder.Services.AddDbContexts(builder);
-
-
-            //Options Pattern
-            JwtOptions? jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new();
-            builder.Services.AddSingleton(jwtOptions);
-
-            builder.Services.AddAuthentication().AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new()
-                {
-                    ValidateIssuer = true,
-                    ValidIssuer = jwtOptions.Issuer,
-                    ValidateAudience = true,
-                    ValidAudience = jwtOptions.Audience,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
-                    //ClockSkew = TimeSpan.Zero,
-                    //LifetimeValidator = (notBefore, expires, token, parameters) =>
-                    //{
-                    //    if (expires != null)
-                    //    {
-                    //        return expires > DateTime.UtcNow;
-                    //    }
-                    //    return false;
-                    //}
-                };
-            });
+            builder.Services.AddSwaggerWithJwt();
+            builder.Services.AddServices(builder.Configuration);
+            builder.Services.AddDbContexts(builder.Configuration);
+            builder.Services.AddJwtAuthentication(builder.Configuration);
+            builder.Services.AddRateLimiting(builder.Configuration);
+            builder.Services.AddCorsPolicy();
 
             var app = builder.Build();
 
-            using var scope = app.Services.CreateScope();
-            var serviceProvider = scope.ServiceProvider;
+            await app.InitializeDatabaseAsync();
 
-            var dbContext = serviceProvider.GetRequiredService<AppDbContext>();
-            var identityContext = serviceProvider.GetRequiredService<IdentityContext>();
-            var logger = serviceProvider.GetRequiredService<ILogger<Program>>();
-            try
-            {
-                await dbContext.Database.MigrateAsync();
-                await identityContext.Database.MigrateAsync();
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "An error occurred while migrating the database.");
-                Console.WriteLine(ex.Message);
-            }
             // Configure the HTTP request pipeline.
-            if (app.Environment.IsDevelopment())
+            if (app.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
+                app.UseForwardedHeaders();
+
+            app.UseSerilogRequestLogging();
+            app.UseExceptionHandler();
+            app.UseStatusCodePages();
+
+            if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
             {
                 app.UseSwagger();
                 app.UseSwaggerUI();
@@ -71,8 +47,28 @@ namespace Otlob.API
 
             app.UseHttpsRedirection();
 
+            // wwwroot (placeholder images) and uploaded product images.
+            app.UseStaticFiles();
+            var uploadsPath = app.Services.GetRequiredService<IFileStorage>() is LocalFileStorage storage ? storage.RootPath : null;
+            if (uploadsPath is not null)
+            {
+                Directory.CreateDirectory(uploadsPath);
+                app.UseStaticFiles(new StaticFileOptions
+                {
+                    FileProvider = new PhysicalFileProvider(uploadsPath),
+                    RequestPath = StorageOptions.RequestPath,
+                });
+            }
+
+            app.UseCors(ServicesHandler.CorsPolicyName);
+            app.UseRateLimiter();
+
+            app.UseAuthentication();
             app.UseAuthorization();
 
+            app.UseOutputCache();
+
+            app.MapHealthChecks("/health");
             app.MapControllers();
 
             app.Run();

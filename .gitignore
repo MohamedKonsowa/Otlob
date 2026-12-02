@@ -403,3 +403,7 @@ FodyWeavers.xsd
 **/bin/
 **/obj/
 .vs/
+# Otlob runtime data (uploads, saved development emails, logs) and local Docker secrets
+**/App_Data/
+**/logs/
+.env

@@ -1,0 +1,129 @@
+@if (notFound()) {
+  <div class="empty">
+    <h1>Product not found</h1>
+    <p class="muted">It may have been removed.</p>
+    <a routerLink="/shop" class="btn btn-primary">Back to the shop</a>
+  </div>
+} @else if (product(); as p) {
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a routerLink="/shop">Shop</a> ›
+    <a routerLink="/shop" [queryParams]="{ categoryId: p.categoryId }">{{ p.category }}</a> ›
+    <span>{{ p.name }}</span>
+  </nav>
+
+  <div class="product-detail">
+    <div class="gallery">
+      <img class="gallery-main" [src]="selectedImage() ?? p.imageUrl" [alt]="p.name" />
+      @if (gallery().length > 1) {
+        <div class="gallery-thumbs">
+          @for (url of gallery(); track url) {
+            <button type="button" class="thumb" [class.active]="(selectedImage() ?? p.imageUrl) === url" (click)="selectedImage.set(url)">
+              <img [src]="url" [alt]="p.name + ' picture'" />
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="product-info">
+      <span class="eyebrow">{{ p.brand }}</span>
+      <h1>{{ p.name }}</h1>
+      @if (p.reviewCount > 0) {
+        <app-rating-stars [rating]="p.averageRating" [count]="p.reviewCount" />
+      }
+      <p class="price price-lg">{{ p.price | money }}</p>
+
+      @if (!p.inStock) {
+        <p class="badge badge-muted">Out of stock</p>
+      } @else if (p.stockQuantity <= 5) {
+        <p class="badge badge-warn">Only {{ p.stockQuantity }} left</p>
+      } @else {
+        <p class="badge badge-success">In stock</p>
+      }
+
+      <p>{{ p.description }}</p>
+
+      <div class="buy-row">
+        <label class="inline-field">
+          Qty
+          <select [(ngModel)]="quantity" [disabled]="!p.inStock" aria-label="Quantity">
+            @for (n of quantityOptions(); track n) {
+              <option [ngValue]="n">{{ n }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" class="btn btn-primary btn-lg" [disabled]="!p.inStock || adding()" (click)="addToBasket()">
+          {{ adding() ? 'Adding…' : 'Add to basket' }}
+        </button>
+        <button type="button" class="btn btn-ghost btn-lg" (click)="toggleWishlist()" [attr.aria-pressed]="wishlist.has(p.id)">
+          {{ wishlist.has(p.id) ? '♥ Saved' : '♡ Save' }}
+        </button>
+      </div>
+      @if (inBasket()) {
+        <p class="muted">{{ inBasket() }} in your basket · <a routerLink="/basket">View basket</a></p>
+      }
+    </div>
+  </div>
+
+  <section class="section reviews" aria-labelledby="reviews-title">
+    <div class="section-head">
+      <h2 id="reviews-title">Reviews ({{ reviewCount() }})</h2>
+      @if (auth.isLoggedIn() && !editingReview()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="startEditing()">{{ myReview() ? 'Edit your review' : 'Write a review' }}</button>
+      }
+    </div>
+
+    @if (!auth.isLoggedIn()) {
+      <p class="muted"><a routerLink="/account/login" [queryParams]="{ returnUrl: '/products/' + p.id }">Sign in</a> to review products you've bought.</p>
+    }
+
+    @if (editingReview()) {
+      <form class="card review-form" (ngSubmit)="saveReview()">
+        <label class="field">
+          <span>Rating</span>
+          <select name="rating" [(ngModel)]="reviewRating">
+            @for (n of [5, 4, 3, 2, 1]; track n) {
+              <option [ngValue]="n">{{ n }} {{ n === 1 ? 'star' : 'stars' }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Comment (optional)</span>
+          <textarea name="comment" rows="3" maxlength="2000" [(ngModel)]="reviewComment"></textarea>
+        </label>
+        @if (reviewError()) {
+          <p class="alert alert-error">{{ reviewError() }}</p>
+        }
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="savingReview()">{{ savingReview() ? 'Saving…' : 'Save review' }}</button>
+          <button type="button" class="btn btn-ghost" (click)="editingReview.set(false)">Cancel</button>
+        </div>
+      </form>
+    }
+
+    @for (review of reviews(); track review.id) {
+      <article class="review">
+        <div class="review-head">
+          <strong>{{ review.displayName }}</strong>
+          <app-rating-stars [rating]="review.rating" />
+          <span class="muted">{{ review.createdAt | date: 'mediumDate' }}{{ review.updatedAt ? ' (edited)' : '' }}</span>
+        </div>
+        @if (review.comment) {
+          <p>{{ review.comment }}</p>
+        }
+        @if (review.isMine) {
+          <button type="button" class="link-button" (click)="deleteMyReview()">Delete my review</button>
+        } @else if (auth.isAdmin()) {
+          <button type="button" class="link-button danger" (click)="deleteReview(review)">Remove (admin)</button>
+        }
+      </article>
+    } @empty {
+      <p class="muted">No reviews yet.</p>
+    }
+    @if (reviews().length < reviewCount()) {
+      <button type="button" class="btn btn-ghost" (click)="moreReviews()">More reviews</button>
+    }
+  </section>
+} @else {
+  <p class="muted">Loading…</p>
+}
